@@ -1,0 +1,82 @@
+# 📋 PROMPT RÁPIDO - Cole no ChatGPT/Claude/Copilot
+
+---
+
+Preciso criar interface frontend para integrar com minha API REST de chat com memória.
+
+**ENDPOINTS DISPONÍVEIS:**
+
+```
+Base URL: http://localhost:8080
+
+1. GET /chat/subjects
+   Retorna: ["java", "python", "spring boot"]
+
+2. GET /chat/search?subject=java
+   Retorna: [
+     {
+       "id": 1,
+       "subject": "java",
+       "question": "O que é polimorfismo?",
+       "answer": "Polimorfismo em Java é...",
+       "createdAt": "2026-04-25T23:10:00"
+     }
+   ]
+
+3. GET /chat/memories
+   Retorna: Array completo de memórias (mesmo formato do #2)
+
+4. POST /chat
+   Body: { "subject": "java", "question": "Explique herança" }
+   Retorna: { "answer": "Herança em Java é..." }
+
+   NOVO: Parâmetro opcional useGlobalContext
+   POST /chat?useGlobalContext=true
+
+   - useGlobalContext=false (padrão): IA vê apenas conversas do mesmo subject
+   - useGlobalContext=true: IA vê TODAS as conversas (útil para comparações)
+```
+
+**TIPOS TYPESCRIPT:**
+```typescript
+interface MemoryResponse {
+  id: number;
+  subject: string;
+  question: string;
+  answer: string;
+  createdAt: string;
+}
+```
+
+**PRECISO:**
+
+✅ Página de busca com:
+   - Input de busca com autocomplete (usa GET /chat/subjects)
+   - Ao pesquisar, chama GET /chat/search?subject=X
+   - Lista de cards com resultados (question + answer + data formatada pt-BR)
+
+✅ Botão "fazer nova pergunta" que:
+   - Abre modal/formulário
+   - Campos: subject (autocomplete) e question (textarea)
+   - NOVO: Checkbox "Usar contexto global" (adiciona ?useGlobalContext=true)
+   - Envia POST /chat (ou POST /chat?useGlobalContext=true se checkbox marcado)
+   - Exibe resposta
+
+✅ Estados de loading, erro e lista vazia
+
+✅ Design moderno e responsivo
+
+**MEU STACK:**
+- Framework: [ESPECIFIQUE: React, Vue, Angular, Next.js, etc.]
+- UI Library: [ESPECIFIQUE: Material-UI, Tailwind, Ant Design, shadcn/ui, etc.]
+- Gerenciador de estado: [ESPECIFIQUE: useState, Zustand, Redux, Pinia, etc.]
+
+**GERE:**
+1. Componentes completos e funcionais
+2. API client (fetch functions)
+3. Estilização (CSS/Tailwind/styled-components)
+4. Tratamento de erros e loading states
+5. Formatação de datas em português
+
+Código pronto para copiar e testar! 🚀
+

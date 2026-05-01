@@ -1,0 +1,31 @@
+[
+  {
+    "announcements": {
+      "oai/apps/hasSeenAdvancedVoice/2024-09-24": "2025-10-11T01:14:35.292623+00:00",
+      "oai/apps/hasSeenAdvancedVoiceOnMobile/2024-09-26": "2024-10-24T22:17:50.170975+00:00",
+      "oai/apps/hasSeenAutoSwitchNux": "2025-12-12T01:25:32.216883+00:00",
+      "oai/apps/hasSeenCodexAppHomeBanner": "2026-02-02T23:17:39.635506+00:00",
+      "oai/apps/hasSeenComposerSearchButtonTooltip": "2025-03-31T03:08:42.374394+00:00",
+      "oai/apps/hasSeenDalleEditingOnboarding": "2026-02-11T02:12:40.273103+00:00",
+      "oai/apps/hasSeenExistingUserPersonalityOnboarding": "2025-12-10T02:26:55.242778+00:00",
+      "oai/apps/hasSeenGptVisionFreeAnnouncement/2024-03-26": "2024-04-02T14:32:49.516754",
+      "oai/apps/hasSeenImage2026RevampNux": "2026-04-24T11:57:43.968351+00:00",
+      "oai/apps/hasSeenLocaleBanner": "2024-03-15T23:28:37.224132",
+      "oai/apps/hasSeenMoonshineNuxV2": "2025-10-04T20:04:01.612047+00:00",
+      "oai/apps/hasSeenOnboarding": "2024-02-19T16:20:53.060209",
+      "oai/apps/hasSeenPlusOrBusinessFreeTrial": "2025-10-17T00:21:03.359136+00:00",
+      "oai/apps/hasSeenPurpleRainNux": "2025-12-29T12:49:13.826225+00:00",
+      "oai/apps/hasSeenTemporaryChatOnboarding": "2025-11-05T00:59:04.151827+00:00",
+      "oai/apps/hasSeenWritingInlineEditCaretNux": "2026-01-19T10:56:13.656880+00:00",
+      "oai/apps/hasSeenWritingInlineEditNux": "2026-01-19T10:56:12.979185+00:00"
+    },
+    "beta_settings": {},
+    "habitat_object_version": 32628568,
+    "settings": {
+      "moonshine": true,
+      "show_expanded_code_view": false,
+      "training_allowed": true
+    },
+    "user_id": "user-jxHrQ3MIH8URH4oyd1wSWKPx"
+  }
+]

@@ -1,0 +1,163 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    ARQUITETURA HEXAGONAL - MEMORY CHAT                       ║
+║                      Suporte Multi-IA (Gemini + OpenAI)                      ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                           🌐 CAMADA DE INTERFACE                             │
+│                         (Adaptadores Primários)                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+    📡 POST /chat
+         │
+         ▼
+    ┌─────────────────┐
+    │ ChatController  │ ◄─── REST API (entrada)
+    └────────┬────────┘
+             │ injeta
+             ▼
+    ┌──────────────────────────────────┐
+    │   SearchMemoryUseCase            │
+    │   SaveMemoryUseCase              │
+    │   AIClient (interface)           │ ◄─── Dependency Injection
+    └──────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         💼 CAMADA DE APLICAÇÃO                               │
+│                           (Casos de Uso)                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────────────┐        ┌─────────────────────┐
+    │ SearchMemoryUseCase  │        │ SaveMemoryUseCase   │
+    └──────────┬───────────┘        └──────────┬──────────┘
+               │                                │
+               │ usa                            │ usa
+               ▼                                ▼
+          MemoryRepository                 MemoryRepository
+             (interface)                      (interface)
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                           🎯 CAMADA DE DOMÍNIO                               │
+│                        (Regras de Negócio / Portas)                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+    │  Memory          │     │ MemoryRepository │     │   AIClient       │
+    │  (entidade)      │     │   (porta)        │     │   (porta)        │
+    └──────────────────┘     └──────────────────┘     └────────┬─────────┘
+                                                                │
+                                                                │ implementada por:
+                                                                ▼
+                                               ┌────────────────────────────────┐
+                                               │  Gemini OU OpenAI              │
+                                               │  (via ai.provider config)      │
+                                               └────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        🔧 CAMADA DE INFRAESTRUTURA                           │
+│                       (Adaptadores Secundários)                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+╔═══════════════════════════╗          ╔════════════════════════════════════╗
+║   PERSISTÊNCIA (SQLite)   ║          ║        IA (Multi-provider)         ║
+╚═══════════════════════════╝          ╚════════════════════════════════════╝
+
+MemoryRepository (porta)               AIClient (porta)
+        │                                      │
+        ▼                                      ▼
+SqliteMemoryRepository            ┌────────────┴────────────┐
+        │                         │                         │
+        ├── JpaMemoryRepository   │                         │
+        └── MemoryMapper          │                         │
+                │                 ▼                         ▼
+                │           GeminiClient              OpenAiClient
+                ▼            @ConditionalOnProperty   @ConditionalOnProperty
+          MemoryEntity       (ai.provider=gemini)    (ai.provider=openai)
+                │                 │                         │
+                ▼                 ▼                         ▼
+           SQLite DB         Gemini API               OpenAI API
+         (memorychat.db)    (FREE - 1.5k/dia)       (PAGO - $0.15/1M)
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                      ⚙️  CONFIGURAÇÃO (application.properties)               │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+    # Escolha o provedor (AQUI você troca entre Gemini/OpenAI):
+    ai.provider=gemini
+
+    # Gemini (FREE)
+    gemini.api.key=AIza...
+    gemini.model=gemini-1.5-flash
+
+    # OpenAI (PAGO)
+    openai.api.key=sk-proj-...
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                            📊 FLUXO COMPLETO                                 ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+1️⃣  POST /chat { subject, question }
+         │
+         ▼
+2️⃣  ChatController recebe request
+         │
+         ├─► SearchMemoryUseCase.execute(subject)
+         │         │
+         │         └─► MemoryRepository.searchBySubject()
+         │                   │
+         │                   └─► SqliteMemoryRepository → JpaMemoryRepository
+         │                             │
+         │                             └─► SELECT * FROM memory WHERE subject LIKE %subject%
+         │                                       │
+         │                                       └─► Retorna List<Memory>
+         │
+         ├─► Monta contexto com memórias anteriores
+         │
+         ├─► AIClient.ask(prompt)
+         │         │
+         │         └─► [ ai.provider=gemini ? GeminiClient : OpenAiClient ]
+         │                   │
+         │                   └─► POST https://generativelanguage.googleapis.com/...
+         │                   └─► POST https://api.openai.com/v1/chat/completions
+         │                             │
+         │                             └─► Retorna resposta da IA
+         │
+         └─► SaveMemoryUseCase.execute(memory)
+                   │
+                   └─► MemoryRepository.save()
+                             │
+                             └─► SqliteMemoryRepository → INSERT INTO memory
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         🎯 PRINCÍPIOS APLICADOS                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+✅ Hexagonal Architecture (Ports & Adapters)
+✅ Dependency Inversion Principle (DIP)
+✅ Open/Closed Principle (OCP) - aberto para extensão
+✅ Single Responsibility Principle (SRP)
+✅ Interface Segregation Principle (ISP)
+✅ Separation of Concerns
+✅ Dependency Injection (Spring Boot)
+✅ Strategy Pattern (troca de provedor via config)
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                      ⚡ VANTAGENS DA ARQUITETURA                             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+🔹 Trocar IA sem mexer no código (só config)
+🔹 Adicionar novo provedor = criar 1 classe
+🔹 Testável (mock das interfaces)
+🔹 Domínio isolado (sem dependência de framework)
+🔹 Fácil manutenção
+🔹 Escalável
+
+════════════════════════════════════════════════════════════════════════════════
+
