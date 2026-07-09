@@ -20,12 +20,12 @@ spring.jpa.properties.hibernate.jdbc.time_zone=UTC
 
 # ── OpenAI ────────────────────────────────────────────────────────────────────
 # Substitua pelo seu token real: https://platform.openai.com/api-keys
-openai.api.key=
+openai.api.key=YOUR_OPENAI_API_KEY_HERE
 
 # ── Gemini (Google AI) FREE ────────────────────────────────────────────────────
 # Gere sua chave em: https://aistudio.google.com/apikey
 # GRATUITO: gemini-flash-latest tem quota maior (1500/dia)
-gemini.api.key=
+gemini.api.key=YOUR_GEMINI_API_KEY_HERE
 # gemini-flash-latest tem quota de 1500 req/dia (vs 20 do gemini-2.5-flash)
 gemini.model=gemini-flash-latest
 
@@ -38,5 +38,4 @@ ai.provider=gemini
 # Habilitar logs DEBUG para import
 logging.level.com.robot.chat.gu.infrastructure.chatgpt=DEBUG
 logging.level.com.robot.chat.gu.interfaces.rest.ChatController=DEBUG
-
 

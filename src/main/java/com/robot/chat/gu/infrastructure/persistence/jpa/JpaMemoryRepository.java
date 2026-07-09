@@ -9,14 +9,15 @@ import java.util.List;
 
 public interface JpaMemoryRepository extends JpaRepository<MemoryEntity, Long> {
 
-    List<MemoryEntity> findBySubjectContainingIgnoreCase(String subject);
+    @Query("SELECT m FROM MemoryEntity m WHERE LOWER(m.subject) LIKE LOWER(CONCAT('%', :subject, '%')) ORDER BY m.createdAt DESC")
+    List<MemoryEntity> findBySubjectContainingIgnoreCase(@Param("subject") String subject);
 
     @Query("SELECT DISTINCT m.subject FROM MemoryEntity m ORDER BY m.subject")
     List<String> findDistinctSubjects();
 
     /**
      * Busca inteligente por palavras-chave na pergunta ou resposta
-     * Retorna memórias que contêm QUALQUER uma das keywords
+     * Retorna até 5 memórias que contêm QUALQUER uma das keywords, ordenadas por data DESC
      */
     @Query("""
         SELECT m FROM MemoryEntity m 
@@ -34,6 +35,7 @@ public interface JpaMemoryRepository extends JpaRepository<MemoryEntity, Long> {
             LOWER(m.answer) LIKE LOWER(CONCAT('%', :keyword5, '%'))
           )
         ORDER BY m.createdAt DESC
+        LIMIT 5
     """)
     List<MemoryEntity> searchByKeywords(
         @Param("subject") String subject,

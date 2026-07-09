@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets ###
+# Arquivo com chaves de API - NÃO fazer commit!
+src/main/resources/application.properties
+
+### Database ###
+# Banco de dados SQLite local
+*.db
+memorychat.db
+

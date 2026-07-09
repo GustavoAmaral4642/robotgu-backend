@@ -35,6 +35,49 @@ public class ChatController {
     private final MemoryRepository memoryRepository;
     private final ChatGPTImportService chatGPTImportService;
 
+    // Limite de caracteres para o contexto (evita prompts gigantes)
+    private static final int MAX_CONTEXT_SIZE = 2000;
+
+    /**
+     * Monta o contexto a partir das memórias, respeitando limite de 2000 caracteres.
+     * Para de adicionar memórias quando atingir o limite.
+     *
+     * @param memories lista de memórias (já limitada a 5 pelo SearchMemoryUseCase)
+     * @return contexto formatado com contagem de memórias usadas
+     */
+    private ContextResult buildContext(List<Memory> memories) {
+        if (memories == null || memories.isEmpty()) {
+            return new ContextResult("", 0, 0);
+        }
+
+        StringBuilder context = new StringBuilder();
+        int memoriesUsed = 0;
+        int totalAvailable = memories.size();
+
+        for (Memory memory : memories) {
+            // Formata a memória
+            String memoryText = String.format("Pergunta: %s%nResposta: %s%n%n",
+                    memory.getQuestion(), memory.getAnswer());
+
+            // Verifica se adicionar essa memória ultrapassaria o limite
+            if (context.length() + memoryText.length() > MAX_CONTEXT_SIZE) {
+                log.info("⚠️ Limite de contexto atingido ({} caracteres). Parando em {} de {} memórias.",
+                        MAX_CONTEXT_SIZE, memoriesUsed, totalAvailable);
+                break;
+            }
+
+            context.append(memoryText);
+            memoriesUsed++;
+        }
+
+        return new ContextResult(context.toString(), memoriesUsed, totalAvailable);
+    }
+
+    /**
+     * Resultado da construção do contexto
+     */
+    private record ContextResult(String text, int memoriesUsed, int totalAvailable) {}
+
     @PostMapping
     public ResponseEntity<?> chat(
             @RequestBody ChatRequest request,
@@ -51,9 +94,16 @@ public class ChatController {
             List<Memory> memories;
 
             if (useGlobalContext) {
-                // Contexto global: todas as memórias
-                memories = memoryRepository.findAll();
-                log.info("Usando contexto GLOBAL (todas as memórias)");
+                // Contexto global: busca todas mas limita a 5 mais recentes
+                memories = memoryRepository.findAll().stream()
+                        .sorted((m1, m2) -> {
+                            if (m1.getCreatedAt() == null) return 1;
+                            if (m2.getCreatedAt() == null) return -1;
+                            return m2.getCreatedAt().compareTo(m1.getCreatedAt());
+                        })
+                        .limit(5)
+                        .toList();
+                log.info("Usando contexto GLOBAL (limitado a 5 mais recentes)");
             } else if (needsSubjectSuggestion) {
                 // Sem subject: não busca contexto
                 memories = List.of();
@@ -85,13 +135,13 @@ public class ChatController {
                     memories.size(), useGlobalContext ? "global" :
                     (request.keywords() != null && !request.keywords().isBlank() ? "keywords" : "normal"));
 
-            // Limita contexto a 5 memórias mais relevantes
-            List<Memory> limitedMemories = memories.stream().limit(5).toList();
-            StringBuilder limitedContext = new StringBuilder();
-            for (Memory memory : limitedMemories) {
-                limitedContext.append("Q: ").append(memory.getQuestion()).append("\n");
-                limitedContext.append("A: ").append(memory.getAnswer()).append("\n\n");
-            }
+            // 🎯 Monta contexto respeitando limite de 2000 caracteres
+            // As memórias já vem limitadas a 5 pelo SearchMemoryUseCase e ordenadas por data DESC
+            ContextResult contextResult = buildContext(memories);
+
+            log.info("📊 Contexto montado: {} de {} memórias usadas ({} caracteres de {} max)",
+                    contextResult.memoriesUsed(), contextResult.totalAvailable(),
+                    contextResult.text().length(), MAX_CONTEXT_SIZE);
 
             // Prompt simplificado para evitar timeout
             String prompt = needsSubjectSuggestion ? """
@@ -105,7 +155,7 @@ public class ChatController {
                     %s
                     
                     Pergunta: %s
-                    """.formatted(limitedContext, request.question())
+                    """.formatted(contextResult.text(), request.question())
                     : """
                     Responda em Markdown (use ##, listas, ```código).
                     
@@ -113,11 +163,11 @@ public class ChatController {
                     %s
                     
                     Pergunta: %s
-                    """.formatted(limitedContext, request.question());
+                    """.formatted(contextResult.text(), request.question());
 
             // Log do tamanho do prompt
             int promptSize = prompt.length();
-            int contextSize = limitedContext.length();
+            int contextSize = contextResult.text().length();
             log.info("Tamanho do prompt: {} caracteres (contexto: {} chars, pergunta: {} chars)",
                     promptSize, contextSize, request.question().length());
 
