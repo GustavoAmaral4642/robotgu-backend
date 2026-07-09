@@ -16,4 +16,9 @@ public interface MemoryRepository {
      * Busca inteligente por palavras-chave extraídas da pergunta
      */
     List<Memory> searchByKeywords(String subject, List<String> keywords);
+
+    /**
+     * Busca memórias por IDs específicos (seleção manual de contexto)
+     */
+    List<Memory> findByIdIn(List<Long> ids);
 }

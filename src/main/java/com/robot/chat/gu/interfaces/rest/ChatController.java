@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Arrays;
 import java.util.stream.Collectors;
+import java.time.LocalDateTime;
 
 @Slf4j
 @RestController
@@ -78,6 +79,67 @@ public class ChatController {
      */
     private record ContextResult(String text, int memoriesUsed, int totalAvailable) {}
 
+    /**
+     * DTO para resumo de uma conversa (seleção manual de contexto)
+     */
+    public record ConversationSummary(
+            Long id,
+            String question,
+            String answerPreview,
+            LocalDateTime createdAt,
+            int characterCount
+    ) {
+        static ConversationSummary fromMemory(Memory memory) {
+            // Preview da resposta (primeiros 100 caracteres)
+            String preview = memory.getAnswer();
+            if (preview != null && preview.length() > 100) {
+                preview = preview.substring(0, 100) + "...";
+            }
+
+            // Total de caracteres (pergunta + resposta)
+            int totalChars =
+                (memory.getQuestion() != null ? memory.getQuestion().length() : 0) +
+                (memory.getAnswer() != null ? memory.getAnswer().length() : 0);
+
+            return new ConversationSummary(
+                memory.getId(),
+                memory.getQuestion(),
+                preview,
+                memory.getCreatedAt(),
+                totalChars
+            );
+        }
+    }
+
+    /**
+     * Response do endpoint /chat/history
+     */
+    public record HistoryResponse(
+            String subject,
+            int total,
+            List<ConversationSummary> conversations
+    ) {}
+
+    /**
+     * Lista conversas disponíveis para seleção manual de contexto
+     */
+    @GetMapping("/history/{subject}")
+    public ResponseEntity<HistoryResponse> getConversationHistory(@PathVariable String subject) {
+        log.info("Buscando histórico de conversas para subject: '{}'", subject);
+
+        List<Memory> memories = memoryRepository.searchBySubject(subject);
+
+        List<ConversationSummary> summaries = memories.stream()
+                .map(ConversationSummary::fromMemory)
+                .toList();
+
+        HistoryResponse response = new HistoryResponse(subject, summaries.size(), summaries);
+
+        log.info("Retornando {} conversas para subject '{}'", summaries.size(), subject);
+
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping
     public ResponseEntity<?> chat(
             @RequestBody ChatRequest request,
@@ -108,6 +170,11 @@ public class ChatController {
                 // Sem subject: não busca contexto
                 memories = List.of();
                 log.info("Sem subject definido, pulando busca de contexto");
+            } else if (request.selectedConversationIds() != null && !request.selectedConversationIds().isEmpty()) {
+                // 🎯 SELEÇÃO MANUAL DE CONTEXTO (prioridade sobre keywords)
+                memories = memoryRepository.findByIdIn(request.selectedConversationIds());
+                log.info("👤 Seleção manual de contexto: {} IDs fornecidos → {} memórias encontradas",
+                        request.selectedConversationIds().size(), memories.size());
             } else if (request.keywords() != null && !request.keywords().isBlank()) {
                 // 🎯 BUSCA POR KEYWORDS FORNECIDAS PELO USUÁRIO
                 List<String> keywords = Arrays.stream(request.keywords().split("\\s+"))
@@ -133,7 +200,8 @@ public class ChatController {
 
             log.info("Memórias encontradas: {} (contexto {})",
                     memories.size(), useGlobalContext ? "global" :
-                    (request.keywords() != null && !request.keywords().isBlank() ? "keywords" : "normal"));
+                    (request.selectedConversationIds() != null && !request.selectedConversationIds().isEmpty() ? "manual" :
+                    (request.keywords() != null && !request.keywords().isBlank() ? "keywords" : "normal")));
 
             // 🎯 Monta contexto respeitando limite de 2000 caracteres
             // As memórias já vem limitadas a 5 pelo SearchMemoryUseCase e ordenadas por data DESC

@@ -59,4 +59,17 @@ public class SqliteMemoryRepository implements MemoryRepository {
                 .map(memoryMapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Memory> findByIdIn(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+
+        return jpaMemoryRepository
+                .findByIdInOrderByCreatedAtDesc(ids)
+                .stream()
+                .map(memoryMapper::toDomain)
+                .toList();
+    }
 }

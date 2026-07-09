@@ -45,4 +45,11 @@ public interface JpaMemoryRepository extends JpaRepository<MemoryEntity, Long> {
         @Param("keyword4") String keyword4,
         @Param("keyword5") String keyword5
     );
+
+    /**
+     * Busca memórias por IDs específicos (seleção manual de contexto)
+     * Ordena por data para manter consistência
+     */
+    @Query("SELECT m FROM MemoryEntity m WHERE m.id IN :ids ORDER BY m.createdAt DESC")
+    List<MemoryEntity> findByIdInOrderByCreatedAtDesc(@Param("ids") List<Long> ids);
 }
